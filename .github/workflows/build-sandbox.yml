@@ -50,19 +50,4 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker tag proofbench-sandbox:latest "$IMAGE:$TAG"
           docker push "$IMAGE:$TAG"
-      - name: attempt visibility public (receipt either way)
-        run: |
-          set +e
-          HTTP=$(curl -s -o vis_body.txt -w '%{http_code}' -X PATCH -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" https://api.github.com/orgs/szl-holdings/packages/container/proofbench-sandbox -d '{"visibility":"public"}')
-          echo "VISIBILITY_HTTP=$HTTP"
-          cat vis_body.txt || true
-          exit 0
-      - name: write receipt
-        run: |
-          DIGEST=$(docker image inspect -f '{{.Id}}' "$IMAGE:$TAG")
-          printf '{"upstream": "%s@%s", "statements": "%s@%s", "ids": "%s", "image": "%s:%s", "digest": "%s", "built_at": "%s"}\n' "$UPSTREAM_REPO" "$UPSTREAM_SHA" "$STATEMENTS_REPO" "$STATEMENTS_SHA" "$IDS" "$IMAGE" "$TAG" "$DIGEST" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > build_receipt.json
-          cat build_receipt.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: build-receipt
-          path: build_receipt.json
+          docker image inspect --format 'pushed {{.RepoTags}} {{.Id}}' "$IMAGE:$TAG"
