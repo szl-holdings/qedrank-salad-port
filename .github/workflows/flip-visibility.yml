@@ -1,0 +1,23 @@
+name: flip-package-visibility
+on:
+  workflow_dispatch:
+
+jobs:
+  flip:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: attempt visibility public
+        run: |
+          set +e
+          HTTP=$(curl -s -o flip_body.txt -w '%{http_code}' -X PATCH \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/orgs/szl-holdings/packages/container/qedrank-salad-port%2Fproofbench-sandbox" \
+            -d '{"visibility":"public"}')
+          echo "FLIP_HTTP=$HTTP"
+          cat flip_body.txt || true
+          if [ "$HTTP" = "200" ]; then echo FLIP_OK; exit 0; fi
+          exit 1
