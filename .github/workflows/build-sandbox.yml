@@ -28,3 +28,16 @@ jobs:
           git checkout --detach $UPSTREAM_SHA
           test "$(git rev-parse HEAD)" = "$UPSTREAM_SHA"
           git log --oneline -1
+      - name: build sandbox image (IDS=P088)
+        run: |
+          cd qed/QEDRank-eval
+          IDS="$IDS" scripts/build_image.sh
+          docker image inspect --format 'image id {{.Id}}' proofbench-sandbox:latest
+      - name: verify sandbox image
+        run: |
+          docker run --rm --entrypoint bash proofbench-sandbox:latest -lc 'lake --version && ls /opt/verifier/bin/ && test -f /opt/proofbench/modules.txt && echo SANDBOX_VERIFY_OK'
+      - name: push to ghcr
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag proofbench-sandbox:latest "$IMAGE:$TAG"
+          docker push "$IMAGE:$TAG"
