@@ -1,0 +1,41 @@
+name: validate-public-pull
+
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Immutable image digest, for example sha256:...
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      IMAGE_REPO: ghcr.io/szl-holdings/qedrank-salad-port/proofbench-sandbox
+      DIGEST: ${{ inputs.digest }}
+    steps:
+      - name: validate anonymous immutable manifest pull
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "DIGEST_FORMAT_INVALID=$DIGEST"
+            exit 2
+          fi
+          url="https://ghcr.io/v2/${IMAGE_REPO}/manifests/${DIGEST}"
+          http="$(curl -sS -o manifest.json -w '%{http_code}' \
+            -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
+            -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
+            "$url")"
+          echo "PUBLIC_PULL_HTTP=$http"
+          cat manifest.json
+          case "$http" in
+            200|307) echo "PUBLIC_PULL_OK";;
+            401|403|404) echo "PUBLIC_PULL_BLOCKED: package is private, unavailable, or the digest is wrong"; exit 1;;
+            *) echo "PUBLIC_PULL_UNEXPECTED_HTTP=$http"; exit 1;;
+          esac
