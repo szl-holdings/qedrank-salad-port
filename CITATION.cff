@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata in this file."
+title: "qedrank-salad-port"
+abstract: "Salad harness-port build lane: ProofBench sandbox OCI image from upstream lp-bench/QEDRank pinned c5ab276. Ruling KIMI-CTOPKG-20261205-e47a19"
+type: software
+authors:
+  - name: "SZL Holdings"
+repository-code: "https://github.com/szl-holdings/qedrank-salad-port"
+license: Apache-2.0
